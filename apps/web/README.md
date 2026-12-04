@@ -38,6 +38,17 @@ Todos se pueden ejecutar desde la raíz con `-w apps/web` o con `npm run <comand
 `npm run verify` en la raíz ejecuta typecheck, lint, formato, pruebas y build de **todo** el monorepo, incluido este
 workspace. El formato lo comprueba Prettier desde la raíz (`npm run format:check`).
 
+## Despliegue en Railway
+
+Configura el servicio con la raíz del monorepo como **Root Directory**, el comando de build
+`npm run build -w apps/web` y el comando de inicio `npm run start -w apps/web`. El build queda limitado al frontend;
+no uses `npm run build` en la raíz para este servicio, porque compila todos los workspaces.
+
+Define `VITE_API_URL=https://mbrapi-production.up.railway.app/api` en las variables del servicio frontend antes del
+build: Vite incorpora esta URL al bundle y no la lee en tiempo de ejecución. El servidor `sirv` sirve `dist`, escucha
+en `0.0.0.0` usando el `PORT` que Railway proporciona y devuelve `index.html` para rutas de la SPA gestionadas por
+`BrowserRouter`.
+
 ## Estructura
 
 ```
