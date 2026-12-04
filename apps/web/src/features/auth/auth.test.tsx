@@ -153,6 +153,27 @@ describe('registro', () => {
 });
 
 describe('acceso', () => {
+  it('no muestra opciones ni confirmaciones de recuperación de contraseña', async () => {
+    mockApi({});
+    renderApp('/acceso');
+
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /olvidaste|recuperar|restablecer/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/correo.*(enviado|enviaste)|enviamos.*correo/i)).not.toBeInTheDocument();
+  });
+
+  it.each(['/forgot-password', '/reset-password'])(
+    'no expone la pantalla de recuperación en %s',
+    async (path) => {
+      mockApi({});
+      renderApp(path);
+
+      expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent('/acceso');
+      expect(screen.queryByText(/correo.*(enviado|enviaste)|enviamos.*correo/i)).not.toBeInTheDocument();
+    },
+  );
+
   it('inicia sesión y vuelve a la ruta que se intentó abrir', async () => {
     mockApi({
       'POST /auth/login': () => ok(token),

@@ -13,6 +13,7 @@ import {
   ValidateIf,
   validateSync,
 } from 'class-validator';
+import { parseCorsOrigins } from './cors.config';
 
 /** Prefijo del secreto de ejemplo de `.env.example`: válido en desarrollo, rechazado en producción. */
 export const DEV_SECRET_PREFIX = 'dev-only-';
@@ -44,6 +45,11 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   CORS_ORIGIN: string = 'http://localhost:5173';
+
+  /** Orígenes HTTP(S) exactos adicionales permitidos por CORS, separados por comas. */
+  @IsOptional()
+  @IsString()
+  CORS_ALLOWED_ORIGINS?: string;
 
   // Configuración del juego (los valores por defecto viven en game.config.ts).
   @IsOptional()
@@ -216,6 +222,7 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
       .join('\n');
     throw new Error(`Variables de entorno inválidas:\n${details}`);
   }
+  parseCorsOrigins(instance.CORS_ORIGIN, instance.CORS_ALLOWED_ORIGINS);
   if (instance.NODE_ENV === 'production' && instance.JWT_SECRET.startsWith(DEV_SECRET_PREFIX)) {
     throw new Error(
       'Variables de entorno inválidas:\n  - JWT_SECRET: no uses el valor de ejemplo en producción',

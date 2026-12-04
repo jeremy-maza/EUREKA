@@ -210,6 +210,14 @@ La IP sale de `request.ip` de Express; **jamás** se lee `X-Forwarded-For` a man
 - Detrás de **un** proxy inverso que añade la IP real: `TRUST_PROXY=1`. Asegúrate de que el proxy sobrescribe/añade la cabecera.
 - ⚠️ Detrás de un proxy **sin** `TRUST_PROXY`, todos los clientes comparten la IP del proxy y el límite por IP bloquearía a todos.
   Con `TRUST_PROXY=true` (confiar en todo) un cliente puede falsificar su IP: evítalo.
+- En Vercel, `TRUST_PROXY=1` requiere validación en un despliegue real: confirmar la IP observada por Express y que una
+  `X-Forwarded-For` enviada por el cliente no permita suplantarla. No se considera validada por pruebas locales.
+
+### CORS
+
+`CORS_ORIGIN` es el origen canónico del frontend. Se pueden añadir orígenes autorizados concretos mediante
+`CORS_ALLOWED_ORIGINS`, separados por comas. Los valores deben ser orígenes HTTP(S) exactos, sin rutas, comodines ni
+patrones de `vercel.app`; añade explícitamente cada dominio de producción o preview que se deba autorizar.
 
 ### Valores recomendados en producción
 
@@ -263,6 +271,8 @@ Todas opcionales (valores por defecto entre paréntesis). Se validan al arrancar
 
 | Variable                                | Defecto                        | Descripción                                                                   |
 | --------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------- |
+| `CORS_ORIGIN`                           | `http://localhost:5173`        | Origen canónico permitido por CORS.                                           |
+| `CORS_ALLOWED_ORIGINS`                  | —                              | Orígenes exactos adicionales separados por comas; no admite comodines.        |
 | `JWT_SECRET` / `JWT_EXPIRES_IN_SECONDS` | — / 3600                       | Ya existentes. La validez del token es también la de la sesión.               |
 | `TRUST_PROXY`                           | `false`                        | Saltos de proxy (`1`), `loopback`, CIDR… Determina la IP del cliente.         |
 | `PASSWORD_MIN_LENGTH`                   | 8 (8–64)                       | Longitud mínima de contraseña.                                                |

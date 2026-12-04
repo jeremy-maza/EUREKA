@@ -1,6 +1,26 @@
 import { buildAuthConfig, parseTrustProxy } from './auth.config';
+import { parseCorsOrigins } from './cors.config';
 import { buildGameConfig } from './game.config';
 import { validateEnv } from './env.validation';
+
+describe('parseCorsOrigins', () => {
+  it('combina el origen canónico con orígenes adicionales exactos y elimina duplicados', () => {
+    expect(
+      parseCorsOrigins(
+        'https://eureka.example.com',
+        'https://eureka-preview.vercel.app, https://eureka.example.com/',
+      ),
+    ).toEqual(['https://eureka.example.com', 'https://eureka-preview.vercel.app']);
+  });
+
+  it('rechaza comodines, rutas y entradas vacías', () => {
+    expect(() => parseCorsOrigins('https://eureka.example.com', 'https://*.vercel.app')).toThrow(/CORS_ALLOWED/);
+    expect(() => parseCorsOrigins('https://eureka.example.com/path')).toThrow(/CORS_ORIGIN/);
+    expect(() => parseCorsOrigins('https://eureka.example.com', 'https://preview.example.com,')).toThrow(
+      /entradas vacías/,
+    );
+  });
+});
 
 describe('buildGameConfig', () => {
   it('usa los valores por defecto del enunciado', () => {
@@ -36,6 +56,23 @@ describe('validateEnv', () => {
   it('exige un JWT_SECRET de al menos 32 caracteres', () => {
     expect(() => validateEnv({ NODE_ENV: 'test' })).toThrow(/JWT_SECRET/);
     expect(() => validateEnv({ NODE_ENV: 'test', JWT_SECRET: 'corto' })).toThrow(/JWT_SECRET/);
+  });
+
+  it('valida los orígenes CORS adicionales como una allowlist exacta', () => {
+    const config = validateEnv({
+      NODE_ENV: 'test',
+      JWT_SECRET: SECRET,
+      CORS_ORIGIN: 'https://eureka.example.com',
+      CORS_ALLOWED_ORIGINS: 'https://eureka-preview.vercel.app',
+    });
+    expect(config.CORS_ALLOWED_ORIGINS).toBe('https://eureka-preview.vercel.app');
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'test',
+        JWT_SECRET: SECRET,
+        CORS_ALLOWED_ORIGINS: 'https://*.vercel.app',
+      }),
+    ).toThrow(/CORS_ALLOWED/);
   });
 
   it('valida tipos y rangos con mensajes claros', () => {
@@ -158,6 +195,10 @@ describe('validateEnv (autenticación)', () => {
     expect(() => validateEnv({ ...base, AUTH_CLEANUP_INTERVAL_MINUTES: '-1' })).toThrow(
       /AUTH_CLEANUP_INTERVAL_MINUTES/,
     );
+  });
+
+  it('permite desactivar la limpieza periódica con AUTH_CLEANUP_INTERVAL_MINUTES=0', () => {
+    expect(validateEnv({ ...base, AUTH_CLEANUP_INTERVAL_MINUTES: '0' }).AUTH_CLEANUP_INTERVAL_MINUTES).toBe(0);
   });
 
   it('rechaza un bloqueo base mayor que el máximo', () => {
