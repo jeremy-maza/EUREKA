@@ -12,7 +12,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: ConfigService) {
     super({
       adapter: new PrismaPg({
-        connectionString: config.get<string>('DATABASE_URL'),
+        connectionString:
+          config.get<string>('DATABASE_URL_POOLED') ?? config.get<string>('DATABASE_URL'),
         // Tamaño máximo del pool de `pg` (por defecto el de `pg`: 10).
         max: config.get<number>('DATABASE_POOL_MAX'),
       }),
